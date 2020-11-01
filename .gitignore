@@ -1,0 +1,4 @@
+# Saída de compilação e configurações locais do STM32CubeIDE
+Debug/
+Release/
+*.launch
