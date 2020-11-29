@@ -75,10 +75,8 @@ void Error_Handler(void);
 #define D7_GPIO_Port GPIOB
 #define B2_Pin GPIO_PIN_13
 #define B2_GPIO_Port GPIOB
-#define B2_EXTI_IRQn EXTI15_10_IRQn
 #define B1_Pin GPIO_PIN_14
 #define B1_GPIO_Port GPIOB
-#define B1_EXTI_IRQn EXTI15_10_IRQn
 #define Out_Pwm_Pin GPIO_PIN_8
 #define Out_Pwm_GPIO_Port GPIOA
 #define LCD_RS_Pin GPIO_PIN_8

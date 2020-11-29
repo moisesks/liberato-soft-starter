@@ -20,9 +20,10 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 
+
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-
+#include "lcd.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -47,12 +48,13 @@ TIM_HandleTypeDef htim4;
 
 /* USER CODE BEGIN PV */
 
-_Bool deboucing=0, escreve=0;
+_Bool deboucing=0, escreve=0, flag_B1=0, flag_B2=0;
 uint8_t tpsubida=0, tpdescida=0, tppausa=0, selecao=1, ciclo=100;
 
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
+
 void SystemClock_Config(void);
 static void MX_GPIO_Init(void);
 static void MX_TIM1_Init(void);
@@ -130,14 +132,58 @@ int main(void)
   while (1)
   {
 
+	  if (HAL_GPIO_ReadPin(B1_GPIO_Port,B1_Pin)==0)  flag_B1 = 1;
+	   if (HAL_GPIO_ReadPin(B2_GPIO_Port,B2_Pin)==0)  flag_B2 = 1;
+
+
+
+	   if ( HAL_GPIO_ReadPin(B1_GPIO_Port,B1_Pin)==1 && flag_B1 == 1 && selecao == 1)
+	    {
+	  	flag_B1 =0;
+	  	tpsubida++;
+	      if ( tpsubida == 21 ) tpsubida=0;
+	      escreve = 1;
+
+	    }// end selecao 1
+
+	    if ( HAL_GPIO_ReadPin(B1_GPIO_Port,B1_Pin)==1 && flag_B1 == 1 && selecao == 2)
+	    {
+	  	 flag_B1 =0;
+	  	 tpdescida++;
+	  	 if ( tpdescida == 21 ) tpdescida=0;
+	       escreve = 1;
+
+	    }// end selecao 2
+
+
+	    if ( HAL_GPIO_ReadPin(B1_GPIO_Port,B1_Pin)==1 && flag_B1 == 1 && selecao == 4)
+	    {
+	  	  flag_B1 =0;
+	  	  TIM2-> PSC = tpsubida*1000;
+	  	  TIM4-> PSC = tpdescida*1000;
+	  	  HAL_TIM_Base_Start_IT(&htim2);
+
+	    }// end selecao 4
+
+
+	   if ( HAL_GPIO_ReadPin(B2_GPIO_Port,B2_Pin)==1 && flag_B2 == 1)
+	   {
+	  	 flag_B2 =0;
+
+	       selecao++;
+	  	 if ( selecao == 5) selecao = 1;
+
+	   }// end funcao b2
+
+
 	  lcd_goto(0xE2);
 	  lcd_printd(selecao);
 
-      if (deboucing == 1)
+   /*   if (deboucing == 1)
       {
            HAL_Delay(60);
            while( HAL_GPIO_ReadPin(B1_GPIO_Port,B1_Pin) || HAL_GPIO_ReadPin(B2_GPIO_Port,B2_Pin)==0){}
-           HAL_Delay(60);
+           HAL_Delay(60);  */
 
       if ( escreve == 1 )
       {
@@ -157,13 +203,10 @@ int main(void)
 
         }// end incrementa decrementa
 
-            deboucing=0;
+           // deboucing=0;
       }
 
     }
-
-  }
-
 
 /**
   * @brief System Clock Configuration
@@ -459,16 +502,13 @@ static void MX_GPIO_Init(void)
 
   /*Configure GPIO pins : B2_Pin B1_Pin */
   GPIO_InitStruct.Pin = B2_Pin|B1_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI0_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(EXTI0_IRQn);
-
-  HAL_NVIC_SetPriority(EXTI15_10_IRQn, 2, 0);
-  HAL_NVIC_EnableIRQ(EXTI15_10_IRQn);
 
 }
 
@@ -488,57 +528,14 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin)
 
 	}// end interrupcao det zero
 
-	if ( deboucing == 0)
-	{
+}// end int externa det zero
 
-	       if ( GPIO_Pin == B2_Pin )
-	       {
+//-------------------------------------------------------------------------------------
 
-	    	   selecao++;
-	    	   if ( selecao == 5) selecao = 1;
 
-       }// end pressionamento botao 2
+//--------------------------------------------------------------------------------------------------------
 
-       if ( GPIO_Pin == B1_Pin && selecao == 1 )
-       {
-    	   tpsubida++;
-    	   if ( tpsubida == 21 ) tpsubida=0;
-    	   escreve = 1;
-           deboucing=1;
-       }
 
-       else if ( GPIO_Pin == B1_Pin && selecao == 2 )
-       {
-    	   tpdescida++;
-    	   if ( tpdescida == 21 ) tpdescida=0;
-    	   escreve = 1;
-    	   deboucing=1;
-       }
-
-       else if ( GPIO_Pin == B1_Pin && selecao == 3 )
-             {
-
-    	    ciclo+=10;
-    	    deboucing=1;
-
-             }
-
-       else if ( selecao == 4 )
-       {
-
-    	   if ( GPIO_Pin == B1_Pin )
-    	   {
-    		  TIM2-> PSC = tpsubida*1000;
-    		  TIM4-> PSC = tpdescida*1000;
-    		  HAL_TIM_Base_Start_IT(&htim2);
-
-    	   }
-
-        }
-
-	}  // end chamada int exti deboucing
-
-}// end interrupcao externa
 
 void HAL_TIM_PWM_PulseFinishedCallback(TIM_HandleTypeDef *htim)
 {
